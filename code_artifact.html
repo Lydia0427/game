@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>歡樂遊戲城 - 我的遊戲大廳</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Orbitron:wght@700;900&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at top, #1e1b4b, #0f172a 60%, #020617);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        .title-font {
+            font-family: 'Orbitron', 'Noto Sans TC', sans-serif;
+        }
+
+        /* 遊戲卡片懸浮動畫 */
+        .game-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+        }
+
+        .game-card:hover:not(.coming-soon) {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 243, 255, 0.25), 0 8px 10px -6px rgba(0, 243, 255, 0.15);
+            border-color: rgba(34, 211, 238, 0.8);
+        }
+
+        .neon-glow {
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.7), 0 0 30px rgba(192, 132, 252, 0.5);
+        }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="w-full py-10 px-4 text-center relative overflow-hidden">
+        <div class="max-w-5xl mx-auto">
+            <div class="inline-block px-4 py-1.5 mb-4 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs md:text-sm font-bold tracking-widest">
+                🎮 ARCADE HUB
+            </div>
+            <h1 class="title-font text-4xl md:text-6xl font-black tracking-tight mb-4 neon-glow bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text text-transparent">
+                歡樂遊戲城
+            </h1>
+            <p class="text-slate-300 text-sm md:text-lg max-w-xl mx-auto">
+                歡迎來到我的個人遊戲基地！點擊下方卡片即可直接開始遊玩，更多精彩遊戲持續開發中。
+            </p>
+        </div>
+    </header>
+
+    <!-- 遊戲列表網格區 -->
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+        <!-- 這裡的內容會由下方的 JavaScript 自動產生 -->
+        <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8"></div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="w-full py-6 text-center text-slate-500 text-xs md:text-sm border-t border-slate-800/80">
+        <p>© 2026 歡樂遊戲城 | Hosted on GitHub Pages</p>
+    </footer>
+
+    <script>
+        /**
+         * 【超簡單新增遊戲教學】
+         * 之後每當你做好一個新遊戲，並把它放在 GitHub 倉庫根目錄（例如 snake.html），
+         * 只要在下面這個 `games` 陣列中新增一組 { ... } 資料，首頁就會自動出現連結卡片！
+         */
+        const games = [
+            {
+                title: "Neon Runner 3D",
+                subtitle: "第一人稱霓虹跑酷",
+                description: "沉浸式 3D 第一人稱視角跑酷遊戲！閃避霓虹牆、跳躍路障與滑鏟穿越雷射門，挑戰你的反應極限。",
+                url: "./parkour.html",          // 請將你原本的跑酷 index.html 改名為 parkour.html
+                icon: "🏃‍♂️",
+                tag: "3D 動作",
+                gradient: "from-cyan-500/20 to-pink-500/20",
+                border: "border-cyan-500/40",
+                status: "ready"                  // ready = 可遊玩
+            },
+            {
+                title: "神秘新作開發中",
+                subtitle: "Coming Soon...",
+                description: "下一款遊戲正在製作中，敬請期待！做好後只要把檔案放進根目錄並更新這裡的連結即可。",
+                url: "#",
+                icon: "🎲",
+                tag: "敬請期待",
+                gradient: "from-slate-700/30 to-slate-800/30",
+                border: "border-slate-700/50",
+                status: "coming-soon"            // coming-soon = 尚未開放
+            },
+            {
+                title: "更多遊戲籌備中",
+                subtitle: "Coming Soon...",
+                description: "這裡預留給未來的遊戲作品，無論是益智、射擊還是休閒小遊戲都能輕鬆加入。",
+                url: "#",
+                icon: "🚀",
+                tag: "敬請期待",
+                gradient: "from-slate-700/30 to-slate-800/30",
+                border: "border-slate-700/50",
+                status: "coming-soon"
+            }
+        ];
+
+        // 動態渲染遊戲卡片
+        const grid = document.getElementById('games-grid');
+
+        games.forEach(game => {
+            const isReady = game.status === 'ready';
+            const card = document.createElement(isReady ? 'a' : 'div');
+
+            if (isReady) {
+                card.href = game.url;
+            }
+
+            card.className = `game-card ${isReady ? 'cursor-pointer' : 'coming-soon opacity-70 cursor-not-allowed'} rounded-2xl border ${game.border} overflow-hidden flex flex-col h-full`;
+
+            card.innerHTML = `
+                <div class="h-40 bg-gradient-to-br ${game.gradient} flex items-center justify-center relative border-b border-white/5">
+                    <span class="text-6xl drop-shadow-lg select-none">${game.icon}</span>
+                    <span class="absolute top-3 right-3 px-2.5 py-1 text-xs font-bold rounded-full ${isReady ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40' : 'bg-slate-800 text-slate-400 border border-slate-600/40'}">
+                        ${game.tag}
+                    </span>
+                </div>
+                <div class="p-6 flex-1 flex flex-col">
+                    <div class="text-xs font-bold tracking-wider uppercase ${isReady ? 'text-pink-400' : 'text-slate-500'} mb-1">
+                        ${game.subtitle}
+                    </div>
+                    <h2 class="text-xl font-bold text-white mb-2">${game.title}</h2>
+                    <p class="text-slate-300 text-sm leading-relaxed flex-1 mb-5">
+                        ${game.description}
+                    </p>
+                    <div class="mt-auto">
+                        <div class="w-full py-2.5 rounded-xl text-center font-bold text-sm transition-colors ${isReady ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg shadow-cyan-500/25' : 'bg-slate-800 text-slate-500'}">
+                            ${isReady ? '立即遊玩 ▶' : '開發中'}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            grid.appendChild(card);
+        });
+    </script>
+</body>
+</html>
