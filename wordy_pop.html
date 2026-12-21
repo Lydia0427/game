@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>單字小偵探 Wordy Pop! | 歡樂遊戲城</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background-color: #FFFDF7;
+            background-image: radial-gradient(#FDE68A 1.2px, transparent 1.2px);
+            background-size: 24px 24px;
+            color: #4A3F35;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        /* 可愛果凍按鈕效果 */
+        .jelly-btn {
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(74, 63, 53, 0.12);
+        }
+        .jelly-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(74, 63, 53, 0.12);
+        }
+
+        /* 字母方塊動畫 */
+        .tile {
+            transition: transform 0.1s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .tile-pop {
+            animation: pop 0.14s ease-in-out;
+        }
+        .tile-flip {
+            animation: flip 0.48s ease forwards;
+        }
+        .row-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        .tile-bounce {
+            animation: bounce 0.6s ease infinite alternate;
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.14); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes flip {
+            0% { transform: rotateX(0deg); }
+            50% { transform: rotateX(90deg); }
+            100% { transform: rotateX(0deg); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-6px); }
+        }
+
+        /* 狀態配色：簡約馬卡龍 */
+        .state-correct {
+            background-color: #6EE7B7 !important; /* 薄荷綠 */
+            border-color: #34D399 !important;
+            color: #064E3B !important;
+        }
+        .state-present {
+            background-color: #FCD34D !important; /* 奶油黃 */
+            border-color: #FBBF24 !important;
+            color: #78350F !important;
+        }
+        .state-absent {
+            background-color: #E5E7EB !important; /* 雲朵灰 */
+            border-color: #D1D5DB !important;
+            color: #6B7280 !important;
+        }
+
+        /* 鍵盤狀態 */
+        .key-correct {
+            background-color: #6EE7B7 !important;
+            color: #064E3B !important;
+            box-shadow: 0 3px 0 #34D399 !important;
+        }
+        .key-present {
+            background-color: #FCD34D !important;
+            color: #78350F !important;
+            box-shadow: 0 3px 0 #FBBF24 !important;
+        }
+        .key-absent {
+            background-color: #D1D5DB !important;
+            color: #6B7280 !important;
+            box-shadow: 0 3px 0 #9CA3AF !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between py-3 px-2 sm:px-4">
+
+    <!-- 頂部標題與工具列 -->
+    <header class="w-full max-w-md flex items-center justify-between gap-2 mb-2">
+        <a href="./index.html" class="jelly-btn bg-white border-2 border-amber-200 text-amber-800 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1 hover:bg-amber-50">
+            <span>🏠</span> 大廳
+        </a>
+
+        <div class="text-center">
+            <h1 class="text-xl sm:text-2xl font-bold text-amber-900 tracking-wide flex items-center justify-center gap-1">
+                <span>🐣</span> 單字小偵探
+            </h1>
+            <p class="text-[11px] font-bold text-amber-600/80 tracking-widest -mt-0.5">WORDY POP!</p>
+        </div>
+
+        <button id="btn-help" class="jelly-btn bg-white border-2 border-pink-200 text-pink-600 w-9 h-9 rounded-2xl text-sm font-bold flex items-center justify-center hover:bg-pink-50" title="遊戲說明">
+            ？
+        </button>
+    </header>
+
+    <!-- 數據狀態列與提示區 -->
+    <div class="w-full max-w-md flex flex-col gap-2 mb-2">
+        <div class="flex items-center justify-between gap-2">
+            <!-- 難易度切換 -->
+            <div class="flex bg-amber-100/80 p-1 rounded-2xl border border-amber-200/80 text-xs font-bold">
+                <button data-len="5" class="diff-btn px-2.5 py-1 rounded-xl transition-all bg-white text-amber-900 shadow-sm">5字母</button>
+                <button data-len="6" class="diff-btn px-2.5 py-1 rounded-xl transition-all text-amber-700">6字母</button>
+            </div>
+
+            <!-- 分數與連勝 -->
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
+                <div class="bg-white border-2 border-emerald-200 text-emerald-700 px-2.5 py-1 rounded-2xl flex items-center gap-1">
+                    <span>🔥</span> <span id="streak-count">0</span> 連勝
+                </div>
+                <div class="bg-white border-2 border-sky-200 text-sky-700 px-2.5 py-1 rounded-2xl flex items-center gap-1">
+                    <span>⭐</span> <span id="score-count">0</span> 分
+                </div>
+            </div>
+        </div>
+
+        <!-- 可愛提示卡 -->
+        <div class="bg-white/90 border-2 border-amber-200 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2">
+            <div class="text-xs sm:text-sm font-bold text-amber-900 leading-snug">
+                <span class="inline-block bg-amber-100 text-amber-700 px-2 py-0.5 rounded-lg text-[11px] mr-1" id="word-pos">n.</span>
+                <span id="word-hint">Loading English clue...</span>
+            </div>
+            <button id="btn-reveal-hint" class="jelly-btn shrink-0 bg-pink-100 hover:bg-pink-200 text-pink-700 border border-pink-300 px-2.5 py-1 rounded-xl text-xs font-bold">
+                💡 提示 (3)
+            </button>
+        </div>
+    </div>
+
+    <!-- 遊戲網格區 -->
+    <main class="flex-1 w-full max-w-md flex flex-col items-center justify-center my-1">
+        <div id="board" class="grid gap-2 w-full px-2"></div>
+    </main>
+
+    <!-- 浮動訊息提示 (Toast) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-amber-900 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50"></div>
+
+    <!-- 螢幕虛擬鍵盤 -->
+    <footer class="w-full max-w-md mt-2 flex flex-col gap-1.5 sm:gap-2 pb-1">
+        <div id="keyboard" class="flex flex-col gap-1.5 w-full"></div>
+    </footer>
+
+    <!-- 結果彈窗 (勝利 / 失敗 / 說明) -->
+    <div id="modal" class="fixed inset-0 bg-amber-950/40 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-[#FFFDF7] border-4 border-amber-200 rounded-3xl p-6 w-full max-w-xs sm:max-w-sm text-center shadow-2xl transform transition-all">
+            <div id="modal-emoji" class="text-5xl mb-2">🎉</div>
+            <h2 id="modal-title" class="text-2xl font-bold text-amber-900 mb-2">太厲害了！</h2>
+            <div id="modal-body" class="text-sm font-bold text-amber-800/90 leading-relaxed mb-5"></div>
+            <button id="modal-btn" class="jelly-btn w-full py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 text-white font-bold text-base tracking-wide border-2 border-amber-500/30">
+                下一題 ▶
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 多益 900 分進階單字題庫（全英文定義 + 結算中文解釋）
+         */
+        const WORD_BANK = {
+            5: [
+                { word: "AUDIT", pos: "n./v.", hint: "An official inspection of a company's financial accounts.", zh: "審計；查帳" },
+                { word: "MERGE", pos: "v.", hint: "To combine two or more companies or organizations into one.", zh: "合併；併購" },
+                { word: "QUOTA", pos: "n.", hint: "A fixed share or target amount of sales or imports allowed.", zh: "配額；定額" },
+                { word: "WAIVE", pos: "v.", hint: "To officially give up a right, fee, or requirement.", zh: "放棄；免除" },
+                { word: "DEFER", pos: "v.", hint: "To put off an action or event to a later time.", zh: "延期；推遲" },
+                { word: "LEASE", pos: "n./v.", hint: "A legal contract to use property for a specified period for rent.", zh: "租約；租賃" },
+                { word: "ASSET", pos: "n.", hint: "A useful or valuable thing, person, or property owned by a firm.", zh: "資產；優勢" },
+                { word: "YIELD", pos: "v./n.", hint: "To produce or provide a profit, return, or result.", zh: "產生；收益率" },
+                { word: "FORGE", pos: "v.", hint: "To create a strong business relationship or make a fake copy.", zh: "建立；偽造" },
+                { word: "DRAFT", pos: "n./v.", hint: "A preliminary version of a document, contract, or speech.", zh: "草稿；起草" },
+                { word: "EXERT", pos: "v.", hint: "To apply or bring influence, pressure, or effort into use.", zh: "運用；施加" },
+                { word: "VAGUE", pos: "adj.", hint: "Not clearly expressed, known, or decided; uncertain.", zh: "模糊的；不明確的" },
+                { word: "ADOPT", pos: "v.", hint: "To formally choose to follow a new policy, plan, or method.", zh: "採用；採納" },
+                { word: "INCUR", pos: "v.", hint: "To become subject to something unwelcome, such as debts or fines.", zh: "招致；遭受" },
+                { word: "SCOPE", pos: "n.", hint: "The extent of the area or subject matter a project deals with.", zh: "範圍；範疇" }
+            ],
+            6: [
+                { word: "BUDGET", pos: "n./v.", hint: "An estimate of income and expenditure for a set period of time.", zh: "預算" },
+                { word: "COMPLY", pos: "v.", hint: "To act in accordance with a rule, regulation, or official request.", zh: "遵守；順從" },
+                { word: "REFUND", pos: "n./v.", hint: "A repayment of a sum of money to a dissatisfied customer.", zh: "退款" },
+                { word: "CLAUSE", pos: "n.", hint: "A particular and separate article or stipulation in a legal contract.", zh: "條款" },
+                { word: "DEFECT", pos: "n.", hint: "A shortcoming, imperfection, or flaw in a manufactured product.", zh: "瑕疵；缺陷" },
+                { word: "EXEMPT", pos: "adj./v.", hint: "Free from an obligation or liability imposed on others, such as tax.", zh: "免除的；豁免" },
+                { word: "LIABLE", pos: "adj.", hint: "Legally responsible for paying for damage, loss, or debts.", zh: "負有法律責任的" },
+                { word: "REVISE", pos: "v.", hint: "To reconsider and alter a document, plan, or estimate to improve it.", zh: "修訂；修改" },
+                { word: "SURVEY", pos: "n./v.", hint: "To examine and record opinions or data by asking people questions.", zh: "調查；問卷" },
+                { word: "TENURE", pos: "n.", hint: "The holding of an office or position, or the period it is held.", zh: "任期；終身職" },
+                { word: "BREACH", pos: "n./v.", hint: "An act of breaking or failing to observe a law, agreement, or code.", zh: "違反；違約" },
+                { word: "ENDORSE", pos: "v.", hint: "To declare one's public approval or support of a product or policy.", zh: "背書；贊同" },
+                { word: "RETAIN", pos: "v.", hint: "To continue to have, keep possession of, or hire staff long-term.", zh: "保留；留住" },
+                { word: "SUBMIT", pos: "v.", hint: "To present a proposal, application, or report for consideration.", zh: "提交；遞交" },
+                { word: "NOTIFY", pos: "v.", hint: "To inform someone officially about a change, event, or decision.", zh: "通知；通報" }
+            ]
+        };
+
+        // 遊戲狀態變數
+        let wordLength = 5;
+        const MAX_ROWS = 6;
+        let currentWordObj = null;
+        let targetWord = "";
+        let currentRow = 0;
+        let currentCol = 0;
+        let guesses = [];
+        let isGameOver = false;
+        let isAnimating = false;
+        let hintsRemaining = 3;
+        let revealedIndices = [];
+
+        let score = parseInt(localStorage.getItem('wordy_score') || '0', 10);
+        let streak = parseInt(localStorage.getItem('wordy_streak') || '0', 10);
+
+        // 內建輕量可愛音效 (Web Audio API)
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+
+        function playSound(type) {
+            try {
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+
+                if (type === 'pop') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(720, now + 0.06);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'del') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(360, now);
+                    osc.frequency.exponentialRampToValueAtTime(220, now + 0.07);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'win') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'triangle';
+                        o.frequency.value = freq;
+                        g.gain.setValueAtTime(0.1, now + i * 0.09);
+                        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                        o.start(now + i * 0.09);
+                        o.stop(now + i * 0.09 + 0.25);
+                    });
+                } else if (type === 'err') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.setValueAtTime(150, now + 0.08);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                }
+            } catch (e) {
+                // 忽略瀏覽器音效限制錯誤
+            }
+        }
+
+        // DOM 元素
+        const boardEl = document.getElementById('board');
+        const keyboardEl = document.getElementById('keyboard');
+        const posEl = document.getElementById('word-pos');
+        const hintEl = document.getElementById('word-hint');
+        const streakEl = document.getElementById('streak-count');
+        const scoreEl = document.getElementById('score-count');
+        const toastEl = document.getElementById('toast');
+        const modalEl = document.getElementById('modal');
+        const modalEmoji = document.getElementById('modal-emoji');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const modalBtn = document.getElementById('modal-btn');
+
+        function updateStatsUI() {
+            streakEl.textContent = streak;
+            scoreEl.textContent = score;
+            localStorage.setItem('wordy_score', score);
+            localStorage.setItem('wordy_streak', streak);
+        }
+
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.remove('opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toastEl.classList.add('opacity-0');
+            }, 1700);
+        }
+
+        function buildKeyboard() {
+            const rows = [
+                ['Q','W','E','R','T','Y','U','I','O','P'],
+                ['A','S','D','F','G','H','J','K','L'],
+                ['ENTER','Z','X','C','V','B','N','M','DEL']
+            ];
+            keyboardEl.innerHTML = '';
+            rows.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex justify-center gap-1 sm:gap-1.5 w-full';
+                row.forEach(key => {
+                    const btn = document.createElement('button');
+                    btn.dataset.key = key;
+                    btn.className = 'jelly-btn bg-white border border-amber-200 text-amber-900 font-bold rounded-xl h-11 sm:h-12 flex items-center justify-center text-sm sm:text-base active:bg-amber-50';
+                    if (key === 'ENTER') {
+                        btn.textContent = '送出';
+                        btn.className += ' px-2.5 sm:px-4 text-xs sm:text-sm bg-emerald-100 border-emerald-300 text-emerald-800 flex-1 max-w-[66px]';
+                    } else if (key === 'DEL') {
+                        btn.textContent = '⌫';
+                        btn.className += ' px-2.5 sm:px-4 bg-rose-100 border-rose-300 text-rose-700 flex-1 max-w-[60px]';
+                    } else {
+                        btn.textContent = key;
+                        btn.className += ' flex-1';
+                    }
+                    btn.addEventListener('click', () => handleInput(key));
+                    rowDiv.appendChild(btn);
+                });
+                keyboardEl.appendChild(rowDiv);
+            });
+        }
+
+        function buildBoard() {
+            boardEl.innerHTML = '';
+            boardEl.style.gridTemplateRows = `repeat(${MAX_ROWS}, minmax(0, 1fr))`;
+
+            for (let r = 0; r < MAX_ROWS; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.id = `row-${r}`;
+                rowDiv.className = `grid gap-1.5 sm:gap-2 mx-auto w-full ${wordLength === 5 ? 'max-w-[300px]' : 'max-w-[350px]'}`;
+                rowDiv.style.gridTemplateColumns = `repeat(${wordLength}, minmax(0, 1fr))`;
+
+                for (let c = 0; c < wordLength; c++) {
+                    const tile = document.createElement('div');
+                    tile.id = `tile-${r}-${c}`;
+                    tile.className = 'tile aspect-square bg-white border-2 border-amber-200/90 rounded-2xl flex items-center justify-center text-xl sm:text-2xl font-bold text-amber-900 shadow-xs';
+                    rowDiv.appendChild(tile);
+                }
+                boardEl.appendChild(rowDiv);
+            }
+        }
+
+        function updateHintButton() {
+            const btn = document.getElementById('btn-reveal-hint');
+            if (!btn) return;
+            btn.textContent = `💡 提示 (${hintsRemaining})`;
+            if (hintsRemaining <= 0) {
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function initGame() {
+            const list = WORD_BANK[wordLength];
+            currentWordObj = list[Math.floor(Math.random() * list.length)];
+            targetWord = currentWordObj.word.toUpperCase();
+            currentRow = 0;
+            currentCol = 0;
+            guesses = Array.from({ length: MAX_ROWS }, () => Array(wordLength).fill(''));
+            isGameOver = false;
+            isAnimating = false;
+            hintsRemaining = 3;
+            revealedIndices = [];
+
+            posEl.textContent = currentWordObj.pos;
+            hintEl.textContent = currentWordObj.hint;
+
+            buildBoard();
+            buildKeyboard();
+            updateHintButton();
+            updateStatsUI();
+        }
+
+        function handleInput(key) {
+            if (isGameOver || isAnimating) return;
+
+            if (key === 'DEL' || key === 'BACKSPACE') {
+                if (currentCol > 0) {
+                    currentCol--;
+                    guesses[currentRow][currentCol] = '';
+                    const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+                    tile.textContent = '';
+                    tile.classList.remove('border-amber-400', 'bg-amber-50/60', 'tile-pop');
+                    playSound('del');
+                }
+                return;
+            }
+
+            if (key === 'ENTER') {
+                submitGuess();
+                return;
+            }
+
+            if (/^[A-Z]$/.test(key) && currentCol < wordLength) {
+                guesses[currentRow][currentCol] = key;
+                const tile = document.getElementById(`tile-${currentRow}-${currentCol}`);
+                tile.textContent = key;
+                tile.classList.add('border-amber-400', 'bg-amber-50/60', 'tile-pop');
+                playSound('pop');
+                currentCol++;
+            }
+        }
+
+        function submitGuess() {
+            if (currentCol < wordLength) {
+                showToast(`還差 ${wordLength - currentCol} 個字母喔！`);
+                playSound('err');
+                const rowEl = document.getElementById(`row-${currentRow}`);
+                rowEl.classList.remove('row-shake');
+                void rowEl.offsetWidth;
+                rowEl.classList.add('row-shake');
+                return;
+            }
+
+            isAnimating = true;
+            const guessStr = guesses[currentRow].join('');
+            const targetArr = targetWord.split('');
+            const result = Array(wordLength).fill('absent');
+
+            // 先檢查位置完全正確 (綠色)
+            for (let i = 0; i < wordLength; i++) {
+                if (guessStr[i] === targetArr[i]) {
+                    result[i] = 'correct';
+                    targetArr[i] = null;
+                }
+            }
+            // 再檢查字母存在但位置不同 (黃色)
+            for (let i = 0; i < wordLength; i++) {
+                if (result[i] === 'correct') continue;
+                const idx = targetArr.indexOf(guessStr[i]);
+                if (idx !== -1) {
+                    result[i] = 'present';
+                    targetArr[idx] = null;
+                }
+            }
+
+            // 逐一翻轉揭曉動畫
+            for (let i = 0; i < wordLength; i++) {
+                const tile = document.getElementById(`tile-${currentRow}-${i}`);
+                setTimeout(() => {
+                    tile.classList.add('tile-flip');
+                    setTimeout(() => {
+                        tile.classList.add(`state-${result[i]}`);
+                        updateKeyColor(guessStr[i], result[i]);
+                    }, 220);
+                }, i * 150);
+            }
+
+            // 動畫結束後判定勝負
+            setTimeout(() => {
+                isAnimating = false;
+                if (guessStr === targetWord) {
+                    isGameOver = true;
+                    playSound('win');
+                    const usedHints = 3 - hintsRemaining;
+                    const earned = Math.max(10, (MAX_ROWS - currentRow) * 25 - usedHints * 10);
+                    score += earned;
+                    streak += 1;
+                    updateStatsUI();
+
+                    for (let i = 0; i < wordLength; i++) {
+                        document.getElementById(`tile-${currentRow}-${i}`).classList.add('tile-bounce');
+                    }
+
+                    showModal(
+                        '🎉',
+                        '猜對了！你好棒！',
+                        `正確答案是 <span class="text-emerald-600 text-lg tracking-widest">${targetWord}</span><br>
+                        <span class="text-amber-700">(${currentWordObj.pos}) ${currentWordObj.zh}</span><br>
+                        <span class="text-xs text-amber-600/90">${currentWordObj.hint}</span><br><br>
+                        本回合獲得 <b>+${earned} 分</b>！`,
+                        '挑戰下一題 ▶'
+                    );
+                } else if (currentRow === MAX_ROWS - 1) {
+                    isGameOver = true;
+                    playSound('err');
+                    streak = 0;
+                    updateStatsUI();
+                    showModal(
+                        '🥺',
+                        '差一點點而已！',
+                        `答案是 <span class="text-rose-500 text-lg tracking-widest">${targetWord}</span><br>
+                        <span class="text-amber-700">(${currentWordObj.pos}) ${currentWordObj.zh}</span><br>
+                        <span class="text-xs text-amber-600/90">${currentWordObj.hint}</span><br><br>
+                        別氣餒，再玩一題把連勝贏回來！`,
+                        '再試一題 🔄'
+                    );
+                } else {
+                    currentRow++;
+                    currentCol = 0;
+                }
+            }, wordLength * 150 + 380);
+        }
+
+        function updateKeyColor(letter, state) {
+            const btn = keyboardEl.querySelector(`button[data-key="${letter}"]`);
+            if (!btn) return;
+            // 綠色優先權最高，其次黃色，最後灰色
+            if (btn.classList.contains('key-correct')) return;
+            if (state === 'correct') {
+                btn.classList.remove('key-present', 'key-absent');
+                btn.classList.add('key-correct');
+            } else if (state === 'present') {
+                btn.classList.remove('key-absent');
+                btn.classList.add('key-present');
+            } else if (!btn.classList.contains('key-present')) {
+                btn.classList.add('key-absent');
+            }
+        }
+
+        function showModal(emoji, title, bodyHTML, btnText) {
+            modalEmoji.textContent = emoji;
+            modalTitle.textContent = title;
+            modalBody.innerHTML = bodyHTML;
+            modalBtn.textContent = btnText;
+            modalEl.classList.remove('hidden');
+        }
+
+        // 事件綁定
+        modalBtn.addEventListener('click', () => {
+            modalEl.classList.add('hidden');
+            if (isGameOver) {
+                initGame();
+            }
+        });
+
+        document.getElementById('btn-help').addEventListener('click', () => {
+            const wasGameOver = isGameOver;
+            showModal(
+                '📖',
+                '怎麼玩？',
+                `<div class="text-left space-y-2 text-xs sm:text-sm">
+                    <p>根據上方<b>中文提示</b>，在 6 次內猜出英文單字！每次送出後，方塊會變色提示你：</p>
+                    <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-[#6EE7B7] text-[#064E3B] inline-flex items-center justify-center font-bold">A</span> 字母對了，<b>位置也對</b>！</div>
+                    <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-[#FCD34D] text-[#78350F] inline-flex items-center justify-center font-bold">B</span> 單字裡有它，但<b>位置錯了</b></div>
+                    <div class="flex items-center gap-2"><span class="w-6 h-6 rounded-lg bg-[#E5E7EB] text-[#6B7280] inline-flex items-center justify-center font-bold">C</span> 這個單字裡<b>沒有</b>這個字母</div>
+                </div>`,
+                wasGameOver ? '繼續' : '知道囉！'
+            );
+        });
+
+        document.getElementById('btn-reveal-hint').addEventListener('click', () => {
+            if (isGameOver || isAnimating) return;
+            if (hintsRemaining <= 0) {
+                showToast('這題的 3 次提示已經用完囉！');
+                playSound('err');
+                return;
+            }
+            const available = [];
+            for (let i = 0; i < wordLength; i++) {
+                if (!revealedIndices.includes(i)) available.push(i);
+            }
+            if (available.length === 0) return;
+
+            const pickIdx = available[Math.floor(Math.random() * available.length)];
+            revealedIndices.push(pickIdx);
+            hintsRemaining--;
+            updateHintButton();
+
+            showToast(`提示：第 ${pickIdx + 1} 個字母是「${targetWord[pickIdx]}」✨`);
+            playSound('pop');
+        });
+
+        // 切換難易度 (5字母 / 6字母)
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const len = parseInt(btn.dataset.len, 10);
+                if (len === wordLength) return;
+                wordLength = len;
+                document.querySelectorAll('.diff-btn').forEach(b => {
+                    b.classList.remove('bg-white', 'text-amber-900', 'shadow-sm');
+                    b.classList.add('text-amber-700');
+                });
+                btn.classList.add('bg-white', 'text-amber-900', 'shadow-sm');
+                btn.classList.remove('text-amber-700');
+                initGame();
+            });
+        });
+
+        // 支援實體鍵盤輸入
+        window.addEventListener('keydown', (e) => {
+            if (!modalEl.classList.contains('hidden')) {
+                if (e.key === 'Enter') modalBtn.click();
+                return;
+            }
+            const k = e.key.toUpperCase();
+            if (k === 'ENTER' || k === 'BACKSPACE' || /^[A-Z]$/.test(k)) {
+                handleInput(k);
+            }
+        });
+
+        // 啟動遊戲
+        initGame();
+    </script>
+</body>
+</html>
