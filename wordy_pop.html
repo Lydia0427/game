@@ -129,10 +129,12 @@
     <!-- 數據狀態列與提示區 -->
     <div class="w-full max-w-md flex flex-col gap-2 mb-2">
         <div class="flex items-center justify-between gap-2">
-            <!-- 難易度切換 -->
+            <!-- 多益難度切換 -->
             <div class="flex bg-amber-100/80 p-1 rounded-2xl border border-amber-200/80 text-xs font-bold">
-                <button data-len="5" class="diff-btn px-2.5 py-1 rounded-xl transition-all bg-white text-amber-900 shadow-sm">5字母</button>
-                <button data-len="6" class="diff-btn px-2.5 py-1 rounded-xl transition-all text-amber-700">6字母</button>
+                <button data-level="600" class="diff-btn px-2 py-1 rounded-xl transition-all bg-white text-amber-900 shadow-sm">600</button>
+                <button data-level="700" class="diff-btn px-2 py-1 rounded-xl transition-all text-amber-700">700</button>
+                <button data-level="800" class="diff-btn px-2 py-1 rounded-xl transition-all text-amber-700">800</button>
+                <button data-level="900" class="diff-btn px-2 py-1 rounded-xl transition-all text-amber-700">900</button>
             </div>
 
             <!-- 分數與連勝 -->
@@ -149,8 +151,11 @@
         <!-- 可愛提示卡 -->
         <div class="bg-white/90 border-2 border-amber-200 rounded-2xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2">
             <div class="text-xs sm:text-sm font-bold text-amber-900 leading-snug">
-                <span class="inline-block bg-amber-100 text-amber-700 px-2 py-0.5 rounded-lg text-[11px] mr-1" id="word-pos">n.</span>
-                <span id="word-hint">Loading English clue...</span>
+                <div class="flex flex-wrap items-center gap-1 mb-0.5">
+                    <span class="inline-block bg-amber-100 text-amber-700 px-2 py-0.5 rounded-lg text-[11px]" id="word-pos">n.</span>
+                    <span id="word-zh-hint" class="text-emerald-700 text-xs sm:text-sm">載入中文提示...</span>
+                </div>
+                <div id="word-hint" class="text-[11px] sm:text-xs text-amber-700/85 font-medium">Loading English clue...</div>
             </div>
             <button id="btn-reveal-hint" class="jelly-btn shrink-0 bg-pink-100 hover:bg-pink-200 text-pink-700 border border-pink-300 px-2.5 py-1 rounded-xl text-xs font-bold">
                 💡 提示 (3)
@@ -185,46 +190,61 @@
 
     <script>
         /**
-         * 多益 900 分進階單字題庫（全英文定義 + 結算中文解釋）
+         * 多益 600 / 700 / 800 / 900 分級單字題庫（字數不限，附中英文敘述）
          */
         const WORD_BANK = {
-            5: [
+            600: [
+                { word: "ORDER", pos: "n./v.", hint: "A request to buy goods or services.", zh: "訂單；訂購" },
+                { word: "APPLY", pos: "v.", hint: "To make a formal request for a job.", zh: "申請；應徵" },
+                { word: "PRICE", pos: "n.", hint: "The amount of money expected for a product.", zh: "價格" },
+                { word: "STAFF", pos: "n.", hint: "All the people employed by a company.", zh: "全體員工" },
+                { word: "EMAIL", pos: "n./v.", hint: "Messages distributed by electronic means.", zh: "電子郵件" },
+                { word: "OFFER", pos: "v./n.", hint: "To present something for acceptance.", zh: "提供；報價" },
+                { word: "EVENT", pos: "n.", hint: "A planned public or social occasion.", zh: "活動；事件" },
+                { word: "SHIP", pos: "v.", hint: "To send goods to a customer.", zh: "運送；寄送" },
+                { word: "PLAN", pos: "n./v.", hint: "A detailed proposal for doing something.", zh: "計畫；規劃" },
+                { word: "DEAL", pos: "n.", hint: "An agreement entered into by two or more parties.", zh: "交易；協議" }
+            ],
+            700: [
+                { word: "BUDGET", pos: "n./v.", hint: "An estimate of income and expenditure for a set period.", zh: "預算" },
+                { word: "REFUND", pos: "n./v.", hint: "A repayment of a sum of money to a customer.", zh: "退款" },
+                { word: "SUBMIT", pos: "v.", hint: "To present a proposal or application for consideration.", zh: "提交；遞交" },
+                { word: "SURVEY", pos: "n./v.", hint: "To examine and record opinions by asking questions.", zh: "調查；問卷" },
+                { word: "NOTIFY", pos: "v.", hint: "To inform someone officially about a change or decision.", zh: "通知；通報" },
+                { word: "REVISE", pos: "v.", hint: "To reconsider and alter a document or plan.", zh: "修訂；修改" },
+                { word: "DELAY", pos: "n./v.", hint: "To make someone or something late or slow.", zh: "延誤；延期" },
+                { word: "CANCEL", pos: "v.", hint: "To decide that a planned event will not take place.", zh: "取消" },
+                { word: "CLIENT", pos: "n.", hint: "A person or organization using professional services.", zh: "客戶" },
+                { word: "PROFIT", pos: "n.", hint: "A financial gain from business activities.", zh: "利潤；收益" }
+            ],
+            800: [
+                { word: "COMPLY", pos: "v.", hint: "To act in accordance with a rule or regulation.", zh: "遵守；順從" },
+                { word: "CLAUSE", pos: "n.", hint: "A separate article or stipulation in a legal contract.", zh: "條款" },
+                { word: "DEFECT", pos: "n.", hint: "A shortcoming, imperfection, or flaw in a product.", zh: "瑕疵；缺陷" },
+                { word: "RETAIN", pos: "v.", hint: "To continue to have or hire staff long-term.", zh: "保留；留住" },
+                { word: "AGENDA", pos: "n.", hint: "A list of items to be discussed at a formal meeting.", zh: "議程" },
+                { word: "ANNUAL", pos: "adj.", hint: "Occurring once every year.", zh: "每年的；年度的" },
+                { word: "EXPAND", pos: "v.", hint: "To become or make a business larger or more extensive.", zh: "擴張；擴大" },
+                { word: "VENDOR", pos: "n.", hint: "A person or company offering something for sale.", zh: "供應商；賣家" },
+                { word: "MERGER", pos: "n.", hint: "A combination of two companies into one.", zh: "合併；併購" },
+                { word: "ASSESS", pos: "v.", hint: "To evaluate or estimate the nature or quality of something.", zh: "評估；評定" }
+            ],
+            900: [
                 { word: "AUDIT", pos: "n./v.", hint: "An official inspection of a company's financial accounts.", zh: "審計；查帳" },
-                { word: "MERGE", pos: "v.", hint: "To combine two or more companies or organizations into one.", zh: "合併；併購" },
-                { word: "QUOTA", pos: "n.", hint: "A fixed share or target amount of sales or imports allowed.", zh: "配額；定額" },
                 { word: "WAIVE", pos: "v.", hint: "To officially give up a right, fee, or requirement.", zh: "放棄；免除" },
                 { word: "DEFER", pos: "v.", hint: "To put off an action or event to a later time.", zh: "延期；推遲" },
-                { word: "LEASE", pos: "n./v.", hint: "A legal contract to use property for a specified period for rent.", zh: "租約；租賃" },
-                { word: "ASSET", pos: "n.", hint: "A useful or valuable thing, person, or property owned by a firm.", zh: "資產；優勢" },
-                { word: "YIELD", pos: "v./n.", hint: "To produce or provide a profit, return, or result.", zh: "產生；收益率" },
-                { word: "FORGE", pos: "v.", hint: "To create a strong business relationship or make a fake copy.", zh: "建立；偽造" },
-                { word: "DRAFT", pos: "n./v.", hint: "A preliminary version of a document, contract, or speech.", zh: "草稿；起草" },
-                { word: "EXERT", pos: "v.", hint: "To apply or bring influence, pressure, or effort into use.", zh: "運用；施加" },
-                { word: "VAGUE", pos: "adj.", hint: "Not clearly expressed, known, or decided; uncertain.", zh: "模糊的；不明確的" },
-                { word: "ADOPT", pos: "v.", hint: "To formally choose to follow a new policy, plan, or method.", zh: "採用；採納" },
-                { word: "INCUR", pos: "v.", hint: "To become subject to something unwelcome, such as debts or fines.", zh: "招致；遭受" },
-                { word: "SCOPE", pos: "n.", hint: "The extent of the area or subject matter a project deals with.", zh: "範圍；範疇" }
-            ],
-            6: [
-                { word: "BUDGET", pos: "n./v.", hint: "An estimate of income and expenditure for a set period of time.", zh: "預算" },
-                { word: "COMPLY", pos: "v.", hint: "To act in accordance with a rule, regulation, or official request.", zh: "遵守；順從" },
-                { word: "REFUND", pos: "n./v.", hint: "A repayment of a sum of money to a dissatisfied customer.", zh: "退款" },
-                { word: "CLAUSE", pos: "n.", hint: "A particular and separate article or stipulation in a legal contract.", zh: "條款" },
-                { word: "DEFECT", pos: "n.", hint: "A shortcoming, imperfection, or flaw in a manufactured product.", zh: "瑕疵；缺陷" },
-                { word: "EXEMPT", pos: "adj./v.", hint: "Free from an obligation or liability imposed on others, such as tax.", zh: "免除的；豁免" },
-                { word: "LIABLE", pos: "adj.", hint: "Legally responsible for paying for damage, loss, or debts.", zh: "負有法律責任的" },
-                { word: "REVISE", pos: "v.", hint: "To reconsider and alter a document, plan, or estimate to improve it.", zh: "修訂；修改" },
-                { word: "SURVEY", pos: "n./v.", hint: "To examine and record opinions or data by asking people questions.", zh: "調查；問卷" },
+                { word: "EXEMPT", pos: "adj./v.", hint: "Free from an obligation or liability imposed on others.", zh: "免除的；豁免" },
+                { word: "LIABLE", pos: "adj.", hint: "Legally responsible for paying for damage or debts.", zh: "負有法律責任的" },
                 { word: "TENURE", pos: "n.", hint: "The holding of an office or position, or the period it is held.", zh: "任期；終身職" },
-                { word: "BREACH", pos: "n./v.", hint: "An act of breaking or failing to observe a law, agreement, or code.", zh: "違反；違約" },
-                { word: "ENDORSE", pos: "v.", hint: "To declare one's public approval or support of a product or policy.", zh: "背書；贊同" },
-                { word: "RETAIN", pos: "v.", hint: "To continue to have, keep possession of, or hire staff long-term.", zh: "保留；留住" },
-                { word: "SUBMIT", pos: "v.", hint: "To present a proposal, application, or report for consideration.", zh: "提交；遞交" },
-                { word: "NOTIFY", pos: "v.", hint: "To inform someone officially about a change, event, or decision.", zh: "通知；通報" }
+                { word: "BREACH", pos: "n./v.", hint: "An act of breaking or failing to observe a law or contract.", zh: "違反；違約" },
+                { word: "ENDORSE", pos: "v.", hint: "To declare one's public approval or support of a product.", zh: "背書；贊同" },
+                { word: "INCUR", pos: "v.", hint: "To become subject to something unwelcome, such as debts.", zh: "招致；遭受" },
+                { word: "QUOTA", pos: "n.", hint: "A fixed share or target amount of sales or imports allowed.", zh: "配額；定額" }
             ]
         };
 
         // 遊戲狀態變數
+        let currentLevel = 600;
         let wordLength = 5;
         const MAX_ROWS = 6;
         let currentWordObj = null;
@@ -301,6 +321,7 @@
         const boardEl = document.getElementById('board');
         const keyboardEl = document.getElementById('keyboard');
         const posEl = document.getElementById('word-pos');
+        const zhHintEl = document.getElementById('word-zh-hint');
         const hintEl = document.getElementById('word-hint');
         const streakEl = document.getElementById('streak-count');
         const scoreEl = document.getElementById('score-count');
@@ -365,13 +386,14 @@
             for (let r = 0; r < MAX_ROWS; r++) {
                 const rowDiv = document.createElement('div');
                 rowDiv.id = `row-${r}`;
-                rowDiv.className = `grid gap-1.5 sm:gap-2 mx-auto w-full ${wordLength === 5 ? 'max-w-[300px]' : 'max-w-[350px]'}`;
+                const maxW = wordLength <= 4 ? 'max-w-[250px]' : (wordLength === 5 ? 'max-w-[300px]' : (wordLength === 6 ? 'max-w-[350px]' : 'max-w-[390px]'));
+                rowDiv.className = `grid gap-1.5 sm:gap-2 mx-auto w-full ${maxW}`;
                 rowDiv.style.gridTemplateColumns = `repeat(${wordLength}, minmax(0, 1fr))`;
 
                 for (let c = 0; c < wordLength; c++) {
                     const tile = document.createElement('div');
                     tile.id = `tile-${r}-${c}`;
-                    tile.className = 'tile aspect-square bg-white border-2 border-amber-200/90 rounded-2xl flex items-center justify-center text-xl sm:text-2xl font-bold text-amber-900 shadow-xs';
+                    tile.className = `tile aspect-square bg-white border-2 border-amber-200/90 rounded-2xl flex items-center justify-center ${wordLength >= 7 ? 'text-lg sm:text-xl' : 'text-xl sm:text-2xl'} font-bold text-amber-900 shadow-xs`;
                     rowDiv.appendChild(tile);
                 }
                 boardEl.appendChild(rowDiv);
@@ -390,9 +412,10 @@
         }
 
         function initGame() {
-            const list = WORD_BANK[wordLength];
+            const list = WORD_BANK[currentLevel];
             currentWordObj = list[Math.floor(Math.random() * list.length)];
             targetWord = currentWordObj.word.toUpperCase();
+            wordLength = targetWord.length;
             currentRow = 0;
             currentCol = 0;
             guesses = Array.from({ length: MAX_ROWS }, () => Array(wordLength).fill(''));
@@ -402,6 +425,7 @@
             revealedIndices = [];
 
             posEl.textContent = currentWordObj.pos;
+            zhHintEl.textContent = currentWordObj.zh;
             hintEl.textContent = currentWordObj.hint;
 
             buildBoard();
@@ -600,12 +624,12 @@
             playSound('pop');
         });
 
-        // 切換難易度 (5字母 / 6字母)
+        // 切換多益難度 (600 / 700 / 800 / 900)
         document.querySelectorAll('.diff-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const len = parseInt(btn.dataset.len, 10);
-                if (len === wordLength) return;
-                wordLength = len;
+                const lvl = parseInt(btn.dataset.level, 10);
+                if (lvl === currentLevel) return;
+                currentLevel = lvl;
                 document.querySelectorAll('.diff-btn').forEach(b => {
                     b.classList.remove('bg-white', 'text-amber-900', 'shadow-sm');
                     b.classList.add('text-amber-700');
