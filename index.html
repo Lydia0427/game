@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>歡樂遊戲城 - 我的遊戲大廳</title>
+    <title>星際漫遊遊樂場 - 我的太空遊戲基地</title>
     <!-- 載入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -11,9 +11,86 @@
 
         body {
             font-family: 'Noto Sans TC', sans-serif;
-            background: radial-gradient(circle at top, #1e1b4b, #0f172a 60%, #020617);
+            background: radial-gradient(ellipse at 50% 0%, #2d5a9e 0%, #1b3b70 42%, #0f2347 100%);
             min-height: 100vh;
-            color: #f8fafc;
+            color: #f1f5f9;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 柔和星雲光暈 */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 15% 22%, rgba(125, 211, 252, 0.25) 0%, transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(165, 180, 252, 0.22) 0%, transparent 42%),
+                radial-gradient(circle at 70% 85%, rgba(96, 165, 250, 0.2) 0%, transparent 45%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 動態星星容器 */
+        #starfield {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            animation: twinkleStar var(--dur, 3s) ease-in-out infinite alternate;
+        }
+
+        @keyframes twinkleStar {
+            0% { opacity: 0.25; transform: scale(0.75); }
+            100% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* 漂浮星球裝飾 */
+        .planet-deco {
+            position: fixed;
+            pointer-events: none;
+            z-index: 0;
+            animation: floatPlanet 8s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 18px rgba(147, 197, 253, 0.45));
+        }
+
+        @keyframes floatPlanet {
+            0% { transform: translateY(0px) rotate(-4deg); }
+            100% { transform: translateY(-16px) rotate(4deg); }
+        }
+
+        /* 流星效果 */
+        .shooting-star {
+            position: fixed;
+            width: 110px;
+            height: 2px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), transparent);
+            border-radius: 999px;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 0;
+            transform: rotate(-35deg);
+            animation: shoot 7s linear infinite;
+        }
+
+        @keyframes shoot {
+            0% { transform: translate(0, 0) rotate(-35deg); opacity: 0; }
+            8% { opacity: 0.9; }
+            22% { transform: translate(-420px, 290px) rotate(-35deg); opacity: 0; }
+            100% { transform: translate(-420px, 290px) rotate(-35deg); opacity: 0; }
+        }
+
+        header, main, footer {
+            position: relative;
+            z-index: 1;
         }
 
         .title-font {
@@ -22,35 +99,45 @@
 
         /* 遊戲卡片懸浮動畫 */
         .game-card {
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-            background: rgba(30, 41, 59, 0.6);
-            backdrop-filter: blur(12px);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(23, 39, 68, 0.58);
+            backdrop-filter: blur(14px);
+            box-shadow: 0 10px 25px -5px rgba(8, 15, 35, 0.4);
         }
 
         .game-card:hover:not(.coming-soon) {
             transform: translateY(-8px) scale(1.02);
-            box-shadow: 0 20px 25px -5px rgba(0, 243, 255, 0.25), 0 8px 10px -6px rgba(0, 243, 255, 0.15);
-            border-color: rgba(34, 211, 238, 0.8);
+            box-shadow: 0 20px 30px -8px rgba(125, 211, 252, 0.25), 0 8px 15px -6px rgba(165, 180, 252, 0.18);
+            border-color: rgba(147, 197, 253, 0.75);
         }
 
         .neon-glow {
-            text-shadow: 0 0 15px rgba(56, 189, 248, 0.7), 0 0 30px rgba(192, 132, 252, 0.5);
+            text-shadow: 0 0 20px rgba(147, 197, 253, 0.55), 0 0 36px rgba(196, 181, 253, 0.35);
         }
     </style>
 </head>
 <body class="flex flex-col">
 
+    <!-- 動態藍色星空與漂浮星球裝飾 -->
+    <div id="starfield"></div>
+    <div class="planet-deco text-6xl md:text-7xl top-12 left-4 md:left-14 opacity-80">🪐</div>
+    <div class="planet-deco text-5xl md:text-6xl top-24 right-6 md:right-16 opacity-80" style="animation-delay: -3s;">🌙</div>
+    <div class="planet-deco text-4xl md:text-5xl bottom-24 left-8 md:left-24 opacity-70" style="animation-delay: -5s;">✨</div>
+    <div class="planet-deco text-5xl md:text-6xl bottom-16 right-8 md:right-20 opacity-75" style="animation-delay: -1.5s;">🌍</div>
+    <div class="shooting-star" style="top: 10%; right: 20%; animation-delay: 0s;"></div>
+    <div class="shooting-star" style="top: 28%; right: 5%; animation-delay: 3.8s;"></div>
+
     <!-- 頂部導覽列 -->
     <header class="w-full py-10 px-4 text-center relative overflow-hidden">
         <div class="max-w-5xl mx-auto">
-            <div class="inline-block px-4 py-1.5 mb-4 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs md:text-sm font-bold tracking-widest">
-                🎮 ARCADE HUB
+            <div class="inline-block px-4 py-1.5 mb-4 rounded-full bg-sky-400/20 border border-sky-300/50 text-sky-200 text-xs md:text-sm font-bold tracking-widest shadow-sm">
+                🚀 STARLIGHT ARCADE
             </div>
-            <h1 class="title-font text-4xl md:text-6xl font-black tracking-tight mb-4 neon-glow bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400 bg-clip-text text-transparent">
-                歡樂遊戲城
+            <h1 class="title-font text-4xl md:text-6xl font-black tracking-tight mb-4 neon-glow bg-gradient-to-r from-sky-200 via-blue-200 to-indigo-200 bg-clip-text text-transparent">
+                星際漫遊遊樂場
             </h1>
-            <p class="text-slate-300 text-sm md:text-lg max-w-xl mx-auto">
-                歡迎來到我的個人遊戲基地！點擊下方卡片即可直接開始遊玩，更多精彩遊戲持續開發中。
+            <p class="text-sky-100/90 text-sm md:text-lg max-w-xl mx-auto">
+                歡迎登上我的太空遊戲基地！選擇一顆你喜歡的星球，馬上開啟冒險旅程吧！
             </p>
         </div>
     </header>
@@ -62,11 +149,26 @@
     </main>
 
     <!-- 頁尾 -->
-    <footer class="w-full py-6 text-center text-slate-500 text-xs md:text-sm border-t border-slate-800/80">
-        <p>© 2026 歡樂遊戲城 | Hosted on GitHub Pages</p>
+    <footer class="w-full py-6 text-center text-sky-200/70 text-xs md:text-sm border-t border-sky-300/20">
+        <p>© 2026 星際漫遊遊樂場 | Hosted on GitHub Pages</p>
     </footer>
 
     <script>
+        // 動態產生閃爍星星背景
+        const starfield = document.getElementById('starfield');
+        for (let i = 0; i < 70; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            const size = Math.random() * 2.8 + 1.2;
+            star.style.width = `${size}px`;
+            star.style.height = `${size}px`;
+            star.style.left = `${Math.random() * 100}%`;
+            star.style.top = `${Math.random() * 100}%`;
+            star.style.setProperty('--dur', `${Math.random() * 3 + 2}s`);
+            star.style.animationDelay = `${Math.random() * 4}s`;
+            starfield.appendChild(star);
+        }
+
         /**
          * 【超簡單新增遊戲教學】
          * 之後每當你做好一個新遊戲，並把它放在 GitHub 倉庫根目錄（例如 snake.html），
@@ -74,36 +176,36 @@
          */
         const games = [
             {
-                title: "Neon Runner 3D",
-                subtitle: "第一人稱霓虹跑酷",
-                description: "沉浸式 3D 第一人稱視角跑酷遊戲！閃避霓虹牆、跳躍路障與滑鏟穿越雷射門，挑戰你的反應極限。",
-                url: "./parkour.html",          // 請將你原本的跑酷 index.html 改名為 parkour.html
-                icon: "🏃‍♂️",
+                title: "晨曦 3D 跑酷",
+                subtitle: "第一人稱 3D 跑酷",
+                description: "溫和明亮的第一人稱視角跑酷遊戲！閃避障礙、收集金幣，善用護盾、磁鐵與衝刺道具挑戰高分。",
+                url: "./parkour.html",
+                icon: "🪐",
                 tag: "3D 動作",
-                gradient: "from-cyan-500/20 to-pink-500/20",
-                border: "border-cyan-500/40",
-                status: "ready"                  // ready = 可遊玩
+                gradient: "from-sky-300/25 via-indigo-300/20 to-amber-200/20",
+                border: "border-sky-300/40",
+                status: "ready"
             },
             {
                 title: "單字小偵探 Wordy Pop!",
-                subtitle: "多益 900 分英語猜字",
-                description: "簡約療癒的馬卡龍風單字推理遊戲！根據英文提示與顏色線索猜出高階單字，還有 3 次提示機會喔。",
-                url: "./wordy_pop.html",
-                icon: "🐣",
+                subtitle: "多益 600–900 英語猜字",
+                description: "簡約療癒的馬卡龍風單字推理遊戲！提供中英文雙重提示與 3 次字母提示，自由切換多益難度挑戰字彙力。",
+                url: "./wordgame.html",
+                icon: "🌙",
                 tag: "益智學習",
-                gradient: "from-amber-400/25 to-emerald-400/25",
-                border: "border-amber-400/50",
+                gradient: "from-indigo-300/25 via-sky-200/20 to-emerald-200/20",
+                border: "border-indigo-300/40",
                 status: "ready"
             },
             {
                 title: "更多遊戲籌備中",
                 subtitle: "Coming Soon...",
-                description: "這裡預留給未來的遊戲作品，無論是益智、射擊還是休閒小遊戲都能輕鬆加入。",
+                description: "這裡預留給未來的遊戲作品，無論是益智、射擊還是休閒小遊戲都能輕鬆加入星空大廳。",
                 url: "#",
-                icon: "🚀",
+                icon: "⭐",
                 tag: "敬請期待",
-                gradient: "from-slate-700/30 to-slate-800/30",
-                border: "border-slate-700/50",
+                gradient: "from-slate-500/20 to-blue-900/25",
+                border: "border-slate-500/40",
                 status: "coming-soon"
             }
         ];
