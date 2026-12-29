@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>星空記憶翻牌 | 星際漫遊遊樂場</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background: radial-gradient(ellipse at 50% 0%, #2d5a9e 0%, #1b3b70 45%, #0f2347 100%);
+            min-height: 100vh;
+            color: #f1f5f9;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .glass-card {
+            background: rgba(23, 39, 68, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(147, 197, 253, 0.35);
+            box-shadow: 0 10px 25px -5px rgba(8, 15, 35, 0.45);
+        }
+
+        .jelly-btn {
+            transition: all 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.35);
+        }
+        .jelly-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.35);
+        }
+
+        /* 卡片翻轉 3D 效果 */
+        .card-container {
+            perspective: 600px;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+        .card-container.flipped .card-inner,
+        .card-container.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.65rem;
+        }
+        .card-back {
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(99, 102, 241, 0.4));
+            border: 1px solid rgba(147, 197, 253, 0.45);
+        }
+        .card-front {
+            background: rgba(255, 255, 255, 0.92);
+            transform: rotateY(180deg);
+            border: 1.5px solid #bae6fd;
+        }
+        .card-container.matched .card-front {
+            background: rgba(167, 243, 208, 0.9);
+            border-color: #34d399;
+            opacity: 0.85;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center py-3 px-2 sm:px-4">
+
+    <!-- 頂部導覽列 -->
+    <header class="w-full max-w-4xl flex items-center justify-between gap-2 mb-3">
+        <a href="./index.html" class="jelly-btn glass-card text-sky-100 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-1 hover:bg-sky-500/20">
+            <span>🏠</span> 大廳
+        </a>
+
+        <div class="text-center">
+            <h1 class="text-lg sm:text-2xl font-bold text-sky-100 tracking-wide flex items-center justify-center gap-1.5">
+                <span>🃏</span> 星空記憶翻牌
+            </h1>
+            <p class="text-[10px] font-bold text-sky-300/80 tracking-widest -mt-0.5">COSMIC MEMORY MATCH</p>
+        </div>
+
+        <button id="btn-restart" class="jelly-btn bg-indigo-500/80 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold">
+            🔄 重開
+        </button>
+    </header>
+
+    <!-- 難度與狀態列 -->
+    <div class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="flex bg-slate-900/50 p-1 rounded-2xl border border-sky-300/25 text-xs font-bold">
+            <button data-size="4" class="diff-btn px-3 py-1 rounded-xl transition-all text-sky-200">4×4 輕鬆</button>
+            <button data-size="6" class="diff-btn px-3 py-1 rounded-xl transition-all text-sky-200">6×6 進階</button>
+            <button data-size="10" class="diff-btn px-3 py-1 rounded-xl transition-all bg-sky-500 text-white shadow-sm">10×10 挑戰</button>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs font-bold">
+            <div class="glass-card px-3 py-1 rounded-2xl text-emerald-300">
+                配對：<span id="match-count">0</span> / <span id="total-pairs">50</span>
+            </div>
+            <div class="glass-card px-3 py-1 rounded-2xl text-amber-200">
+                步數：<span id="moves-count">0</span>
+            </div>
+            <div class="glass-card px-3 py-1 rounded-2xl text-sky-200">
+                時間：<span id="timer-count">0</span>s
+            </div>
+        </div>
+    </div>
+
+    <!-- 遊戲網格區（支援 12x12 大盤面自適應） -->
+    <main class="flex-1 w-full max-w-4xl flex items-center justify-center overflow-auto pb-4">
+        <div id="board" class="grid gap-1 sm:gap-1.5 mx-auto w-full"></div>
+    </main>
+
+    <!-- 勝利彈窗 -->
+    <div id="modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-[#16284a] border-2 border-sky-300/50 rounded-3xl p-6 w-full max-w-xs sm:max-w-sm text-center shadow-2xl">
+            <div class="text-5xl mb-2">🎉</div>
+            <h2 class="text-2xl font-bold text-white mb-2">記憶大師破關！</h2>
+            <div id="modal-body" class="text-sm text-sky-100/90 leading-relaxed mb-5"></div>
+            <button id="modal-btn" class="jelly-btn w-full py-3 rounded-2xl bg-gradient-to-r from-sky-400 to-indigo-500 text-white font-bold text-base">
+                再挑戰一次 ▶
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 72 種以上不重複的可愛 Emoji 圖庫（供 10x10 = 100 張 / 50 組配對使用）
+        const EMOJI_POOL = [
+            "🪐","🌙","⭐","🌍","🚀","🛸","☄️","🌞","🌌","✨","🔭","🛰️",
+            "👽","🤖","🌟","🌠","🌈","☁️","⚡","❄️","🔥","💧","🍀","🌸",
+            "🍎","🍊","🍋","🍇","🍓","🍉","🍒","🍑","🥝","🍍","🥑","🌽",
+            "🐱","🐶","🐰","🐻","🐼","🦊","🐨","🐯","🦁","🐸","🐵","🐧",
+            "🐳","🐙","🐬","🦄","🦋","🐝","🐢","🦉","🎈","🎁","🎀","💎",
+            "🎵","🎧","🎮","🎲","🧩","🎯","🏆","👑","💡","🔑","⏰","📚",
+            "🍦","🍩","🍪","🧁","🍿","🍕","🍔","🍟","☕","🍵","🥤","🍭"
+        ];
+
+        let gridSize = 10; // 預設 10x10 挑戰版
+        let totalPairs = 50;
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let moves = 0;
+        let seconds = 0;
+        let timerInterval = null;
+        let isLock = false;
+
+        const boardEl = document.getElementById('board');
+        const matchEl = document.getElementById('match-count');
+        const totalPairsEl = document.getElementById('total-pairs');
+        const movesEl = document.getElementById('moves-count');
+        const timerEl = document.getElementById('timer-count');
+        const modalEl = document.getElementById('modal');
+        const modalBody = document.getElementById('modal-body');
+
+        // 輕量音效
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        function playTone(type) {
+            try {
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                if (type === 'flip') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(480, now);
+                    gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.start(now); osc.stop(now + 0.06);
+                } else if (type === 'match') {
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.setValueAtTime(880, now + 0.07);
+                    gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.start(now); osc.stop(now + 0.18);
+                }
+            } catch (e) {}
+        }
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function initGame() {
+            clearInterval(timerInterval);
+            flippedCards = [];
+            matchedPairs = 0;
+            moves = 0;
+            seconds = 0;
+            isLock = false;
+            totalPairs = (gridSize * gridSize) / 2;
+
+            matchEl.textContent = '0';
+            totalPairsEl.textContent = totalPairs;
+            movesEl.textContent = '0';
+            timerEl.textContent = '0';
+
+            const selected = shuffle([...EMOJI_POOL]).slice(0, totalPairs);
+            const deck = shuffle([...selected, ...selected]);
+
+            // 設定網格尺寸與最大寬度
+            boardEl.innerHTML = '';
+            boardEl.style.gridTemplateColumns = `repeat(${gridSize}, minmax(0, 1fr))`;
+            if (gridSize === 4) {
+                boardEl.style.maxWidth = '420px';
+            } else if (gridSize === 6) {
+                boardEl.style.maxWidth = '540px';
+            } else {
+                boardEl.style.maxWidth = '680px';
+            }
+
+            const emojiSizeClass = gridSize === 10
+                ? 'text-base sm:text-xl md:text-2xl'
+                : (gridSize === 6 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl');
+
+            deck.forEach((symbol) => {
+                const card = document.createElement('div');
+                card.className = 'card-container aspect-square';
+                card.dataset.symbol = symbol;
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-back ${gridSize === 10 ? 'text-[10px] sm:text-xs' : 'text-lg'} text-sky-200/70">✦</div>
+                        <div class="card-front ${emojiSizeClass}">${symbol}</div>
+                    </div>
+                `;
+                card.addEventListener('click', () => flipCard(card));
+                boardEl.appendChild(card);
+            });
+
+            timerInterval = setInterval(() => {
+                seconds++;
+                timerEl.textContent = seconds;
+            }, 1000);
+        }
+
+        function flipCard(card) {
+            if (isLock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+
+            card.classList.add('flipped');
+            playTone('flip');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                moves++;
+                movesEl.textContent = moves;
+                isLock = true;
+
+                const [c1, c2] = flippedCards;
+                if (c1.dataset.symbol === c2.dataset.symbol) {
+                    c1.classList.add('matched');
+                    c2.classList.add('matched');
+                    matchedPairs++;
+                    matchEl.textContent = matchedPairs;
+                    playTone('match');
+                    flippedCards = [];
+                    isLock = false;
+
+                    if (matchedPairs === totalPairs) {
+                        clearInterval(timerInterval);
+                        modalBody.innerHTML = `你完成了 <b class="text-sky-300">${gridSize}×${gridSize}</b> 挑戰！<br>總步數：<b class="text-amber-300">${moves}</b> 步 ｜ 花費時間：<b class="text-emerald-300">${seconds}</b> 秒`;
+                        modalEl.classList.remove('hidden');
+                    }
+                } else {
+                    setTimeout(() => {
+                        c1.classList.remove('flipped');
+                        c2.classList.remove('flipped');
+                        flippedCards = [];
+                        isLock = false;
+                    }, 650);
+                }
+            }
+        }
+
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                gridSize = parseInt(btn.dataset.size, 10);
+                document.querySelectorAll('.diff-btn').forEach(b => {
+                    b.classList.remove('bg-sky-500', 'text-white', 'shadow-sm');
+                    b.classList.add('text-sky-200');
+                });
+                btn.classList.add('bg-sky-500', 'text-white', 'shadow-sm');
+                btn.classList.remove('text-sky-200');
+                initGame();
+            });
+        });
+
+        document.getElementById('btn-restart').addEventListener('click', initGame);
+        document.getElementById('modal-btn').addEventListener('click', () => {
+            modalEl.classList.add('hidden');
+            initGame();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>
